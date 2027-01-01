@@ -1026,6 +1026,7 @@ static const Key keys[] = {
 	{ MODKEY,                       XK_c,                    spawn,          SHCMD("clipmenu") },                     // clipboard history
 	{ MODKEY,                       XK_l,                    spawn,          SHCMD("lock-screen") },                  // lock the screen
 	{ MODKEY|ShiftMask,             XK_x,                    spawn,          SHCMD("lock-screen") },                  // lock the screen
+	{ MODKEY|ShiftMask,             XK_r,                    spawn,          SHCMD("alacritty -e sudo nixos-rebuild switch --flake /home/mike/nixos-stream#nixosStream") }, // rebuild NixOS (../nixos-stream/home.nix's `rebuild` shell alias, in a terminal for the sudo prompt/output)
 	{ MODKEY,                       XK_d,                    spawn,          SHCMD("toggle-hdmi") },                  // HDMI mirror on/off
 	{ 0,                            XK_Print,                spawn,          SHCMD("flameshot gui") },                // screenshot
 
