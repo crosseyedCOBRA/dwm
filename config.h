@@ -8,7 +8,7 @@
 
 /* appearance */
 #if ROUNDED_CORNERS_PATCH
-static const unsigned int borderpx       = 0;   /* border pixel of windows */
+static const unsigned int borderpx       = 2;   /* border pixel of windows -- the patch's own doc suggests 0, but that makes every border invisible (confirmed: border_width is passed straight through to XConfigureWindow with nothing else drawing a stroke); rounding itself is an independent XShape clip, so a nonzero width here still rounds fine */
 static const int corner_radius           = 10;
 #else
 static const unsigned int borderpx       = 3;   /* border pixel of windows */
