@@ -21,6 +21,8 @@
  * To understand everything else, start reading main().
  */
 #include <errno.h>
+#include <fnmatch.h>
+#include <time.h>
 #include <locale.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -349,6 +351,8 @@ struct XkbInfo {
 
 typedef struct Client Client;
 struct Client {
+	int islauncher;         /* mine.c: a game's launcher, floats at its own size */
+	struct timespec opened; /* when that launcher opened */
 	char name[256];
 	float mina, maxa;
 	#if CFACTS_PATCH
@@ -1606,6 +1610,10 @@ configurerequest(XEvent *e)
 		return;
 
 	if ((c = wintoclient(ev->window))) {
+		if (configurelauncher(c, ev)) { /* mine.c */
+			XSync(dpy, False);
+			return;
+		}
 		if (ev->value_mask & CWBorderWidth)
 			c->bw = ev->border_width;
 		else if (c->isfloating || !selmon->lt[selmon->sellt]->arrange) {
@@ -2694,6 +2702,7 @@ manage(Window w, XWindowAttributes *wa)
 		c->y = c->mon->wy + c->mon->wh - HEIGHT(c);
 	c->x = MAX(c->x, c->mon->wx);
 	c->y = MAX(c->y, c->mon->wy);
+	openlauncher(c); /* mine.c */
 
 	wc.border_width = c->bw;
 	XConfigureWindow(dpy, w, CWBorderWidth, &wc);

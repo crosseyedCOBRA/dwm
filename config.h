@@ -519,6 +519,11 @@ static const int tagrows = 2;
  * Refer to the Rule struct definition for the list of available fields depending on
  * the patches you enable.
  */
+/* Games, by window class (globs). Their launchers and splash screens have the
+ * same class, and float centered at their own size (mine.c). Steam, Heroic
+ * and Lutris games under Proton/Wine are the first two. */
+static const char *const gameclasses[] = { "steam_app_*", "*.exe", "gamescope" };
+
 static const Rule rules[] = {
 	/* xprop(1):
 	 *	WM_CLASS(STRING) = instance, class

@@ -212,3 +212,92 @@ rows(Monitor *m)
 	}
 }
 #endif // VANITYGAPS_PATCH
+
+/* Launchers, like in my dwl (mine.h there). A game's launcher or splash
+ * screen has the game's window class; what tells them apart is the size: a
+ * launcher opens clearly smaller than the monitor. It floats, centered, at
+ * the size it asked for, and becomes a normal (tiled) window in fullscreen
+ * once it grows to cover the monitor: then it is the game. */
+static int
+coversmonitor(int w, int h, Monitor *m)
+{
+	return w >= m->mw * 9 / 10 && h >= m->mh * 9 / 10;
+}
+
+static int
+isgamewindow(Client *c)
+{
+	XClassHint ch = { NULL, NULL };
+	size_t i;
+	int res = 0;
+
+	XGetClassHint(dpy, c->win, &ch);
+	for (i = 0; ch.res_class && i < LENGTH(gameclasses); i++)
+		if (!fnmatch(gameclasses[i], ch.res_class, 0))
+			res = 1;
+	if (ch.res_class)
+		XFree(ch.res_class);
+	if (ch.res_name)
+		XFree(ch.res_name);
+	return res;
+}
+
+/* From manage(), once the window has its monitor and before it's shown. */
+static void
+openlauncher(Client *c)
+{
+	if (coversmonitor(c->w, c->h, c->mon) || !isgamewindow(c)
+			|| getatomprop(c, netatom[NetWMState], XA_ATOM) == netatom[NetWMFullscreen])
+		return;
+	c->islauncher = 1;
+	c->isfloating = 1;
+	c->x = c->mon->wx + (c->mon->ww - WIDTH(c)) / 2;
+	c->y = c->mon->wy + (c->mon->wh - HEIGHT(c)) / 2;
+	clock_gettime(CLOCK_MONOTONIC, &c->opened);
+}
+
+/* From configurerequest(): a launcher asks for a new size or position.
+ * Returns 1 if that was handled here. */
+static int
+configurelauncher(Client *c, XConfigureRequestEvent *ev)
+{
+	struct timespec now;
+	int x, y, w, h;
+
+	if (!c->islauncher || !c->isfloating)
+		return 0;
+	if (c->isfullscreen) {
+		configure(c);
+		return 1;
+	}
+	w = ev->value_mask & CWWidth ? ev->width : c->w;
+	h = ev->value_mask & CWHeight ? ev->height : c->h;
+	if (coversmonitor(w, h, c->mon)) {
+		c->islauncher = 0;
+		c->isfloating = 0;
+		setfullscreen(c, 1);
+		arrange(c->mon);
+		return 1;
+	}
+	/* A new size: stay centered where it is. Otherwise it's moving itself,
+	 * which is fine (dragged by its own title bar), but not while it's
+	 * opening: Wine likes to repeat the position it wanted at first. */
+	x = c->x + (c->w - w) / 2;
+	y = c->y + (c->h - h) / 2;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	if (w == c->w && h == c->h && now.tv_sec - c->opened.tv_sec > 2) {
+		if (ev->value_mask & CWX)
+			x = ev->x;
+		if (ev->value_mask & CWY)
+			y = ev->y;
+	}
+	if (ISVISIBLE(c)) {
+		resizeclient(c, x, y, w, h);
+	} else { /* on a tag that isn't shown; placed when it is */
+		c->x = x;
+		c->y = y;
+		c->w = w;
+		c->h = h;
+	}
+	return 1;
+}
